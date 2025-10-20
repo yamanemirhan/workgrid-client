@@ -84,9 +84,6 @@ export function PublicRoute({ children, fallback }: ProtectedRouteProps) {
 
 export function RootRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, hasToken } = useAuth();
-  console.log("isauth", isAuthenticated);
-  console.log("isloading", isLoading);
-  console.log("hasToken", hasToken);
   const router = useRouter();
 
   useEffect(() => {

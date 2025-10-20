@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "WorkGrid - Collaborative Project Management",
   description:
-    "Trello-like project management with workspaces, boards, and real-time collaboration",
+    "WorkGrid is a project management tool that offers workspaces, boards, and real-time collaboration features.",
 };
 
 export default function RootLayout({

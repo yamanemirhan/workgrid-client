@@ -93,10 +93,8 @@ export function CardStatusDropdown({
 
     updateStatusMutation.mutate(
       {
-        id: editingStatus.id,
-        name: formData.name,
-        description: formData.description || undefined,
-        color: formData.color,
+        cardId: editingStatus.id,
+        statusId: editingStatus.id,
       },
       {
         onSuccess: () => {

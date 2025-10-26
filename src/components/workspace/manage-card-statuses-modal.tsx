@@ -102,10 +102,8 @@ export function CardStatusManagementModal({
 
     try {
       await updateMutation.mutateAsync({
-        id: editingId,
-        name: formData.name.trim(),
-        description: formData.description.trim() || undefined,
-        color: formData.color,
+        cardId: editingId,
+        statusId: editingId,
       });
 
       setEditingId(null);

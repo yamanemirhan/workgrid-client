@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { safeLocalStorage } from "./storage";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -8,6 +8,7 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  timeout: 30000,
 });
 
 apiClient.interceptors.request.use(
@@ -25,37 +26,55 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      try {
-        const currentPath = window.location.pathname;
-        const isAuthPage =
-          currentPath === "/login" || currentPath === "/register";
+  (error: AxiosError) => {
+    // Network error
+    if (!error.response) {
+      console.error("[API] Network error:", error.message);
+      return Promise.reject(error);
+    }
 
+    const status = error.response?.status;
+
+    if (status === 401) {
+      const currentPath = window.location.pathname;
+      const isPublicPage =
+        currentPath === "/login" ||
+        currentPath === "/register" ||
+        currentPath === "/" ||
+        currentPath.startsWith("/invite/");
+
+      if (!isPublicPage) {
         const token = safeLocalStorage.getItem("auth_token");
 
-        if (!isAuthPage && !token) {
-          safeLocalStorage.removeItem("auth_token");
-          window.location.href = "/login";
-        } else if (!isAuthPage && token) {
+        if (token) {
+          const data = error.response?.data as
+            | { message?: string; errors?: string[] }
+            | undefined;
           const errorMessage =
-            error.response?.data?.message?.toLowerCase() || "";
-          const isAuthenticationError =
+            typeof data?.message === "string" ? data.message.toLowerCase() : "";
+          const errorDetails =
+            Array.isArray(data?.errors) && typeof data.errors[0] === "string"
+              ? data.errors[0].toLowerCase()
+              : "";
+
+          const isAuthError =
             errorMessage.includes("token") ||
             errorMessage.includes("expired") ||
             errorMessage.includes("invalid") ||
-            errorMessage.includes("authenticate");
+            errorMessage.includes("unauthorized") ||
+            errorDetails.includes("token") ||
+            errorDetails.includes("expired");
 
-          if (isAuthenticationError) {
+          if (isAuthError) {
+            console.log("[API] Auth token invalid, clearing...");
             safeLocalStorage.removeItem("auth_token");
-            window.location.href = "/login";
           }
         }
-      } catch (e) {
-        console.error("Error in response interceptor:", e);
       }
     }
+
     return Promise.reject(error);
   }
 );
+
 export default apiClient;

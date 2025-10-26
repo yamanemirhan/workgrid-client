@@ -52,6 +52,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   const { user, isAuthenticated } = useAuth();
   const hasInitializedRef = useRef(false);
   const notificationIdsRef = useRef(new Set<string>());
+  const isSubscribedRef = useRef(false);
 
   const {
     connectionState,
@@ -72,10 +73,6 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     (notification: Notification) => {
       // Duplicate check using ref
       if (notificationIdsRef.current.has(notification.id)) {
-        console.log(
-          "[NotificationProvider] Duplicate notification ignored:",
-          notification.id
-        );
         return;
       }
 
@@ -92,11 +89,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
       });
 
       // Show browser notification if permitted
-      if (
-        typeof window !== "undefined" &&
-        "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
+      if ("Notification" in window && Notification.permission === "granted") {
         try {
           new Notification("New Notification", {
             body: notification.message || "You have a new notification",
@@ -105,20 +98,21 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
             requireInteraction: false,
           });
         } catch (error) {
-          console.error(
-            "[NotificationProvider] Browser notification error:",
-            error
-          );
+          // Silent fail for browser notifications
         }
       }
     },
     []
   );
 
-  // Subscribe to SignalR notifications - only once
   useEffect(() => {
-    console.log("[NotificationProvider] Subscribing to notifications");
+    if (isSubscribedRef.current) {
+      return;
+    }
+
+    console.log("[NotificationProvider] Setting up notification subscription");
     subscribeToNotifications(handleNotificationReceived);
+    isSubscribedRef.current = true;
   }, [subscribeToNotifications, handleNotificationReceived]);
 
   // Mark notification as read
@@ -135,12 +129,13 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         // API call
         await notificationService.markAsRead(notificationId);
 
-        // SignalR call
         if (isConnected) {
-          await signalrMarkAsRead(notificationId);
+          try {
+            await signalrMarkAsRead(notificationId);
+          } catch (e) {
+            // Silent fail for SignalR
+          }
         }
-
-        console.log(`✅ Notification ${notificationId} marked as read`);
       } catch (error) {
         console.error("[NotificationProvider] Error marking as read:", error);
 
@@ -164,8 +159,6 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
 
       // API call
       await notificationService.markAllAsRead();
-
-      console.log("✅ All notifications marked as read");
     } catch (error) {
       console.error("[NotificationProvider] Error marking all as read:", error);
 
@@ -185,8 +178,6 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
 
         // API call
         await notificationService.deleteNotification(notificationId);
-
-        console.log(`🗑️ Notification ${notificationId} deleted`);
       } catch (error) {
         console.error(
           "[NotificationProvider] Error deleting notification:",
@@ -213,17 +204,9 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
       if (isConnected) {
         try {
           await signalrJoinWorkspace(workspaceId);
-          console.log(`📍 Joined workspace: ${workspaceId}`);
         } catch (error) {
-          console.error(
-            "[NotificationProvider] Error joining workspace:",
-            error
-          );
+          // Silent fail
         }
-      } else {
-        console.warn(
-          "[NotificationProvider] Cannot join workspace - not connected"
-        );
       }
     },
     [isConnected, signalrJoinWorkspace]
@@ -235,12 +218,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
       if (isConnected) {
         try {
           await signalrLeaveWorkspace(workspaceId);
-          console.log(`📍 Left workspace: ${workspaceId}`);
         } catch (error) {
-          console.error(
-            "[NotificationProvider] Error leaving workspace:",
-            error
-          );
+          // Silent fail
         }
       }
     },
@@ -249,11 +228,8 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
 
   // Load notifications and connect to SignalR when user is authenticated
   useEffect(() => {
-    // Browser check
-    if (typeof window === "undefined") return;
-
     // Don't run if already initialized and user hasn't changed
-    if (hasInitializedRef.current && !user) {
+    if (hasInitializedRef.current && user) {
       return;
     }
 
@@ -261,13 +237,16 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
 
     const initializeNotifications = async () => {
       if (isAuthenticated && user) {
-        console.log(
-          "[NotificationProvider] User authenticated, initializing..."
-        );
+        console.log("[NotificationProvider] Initializing...");
 
         try {
-          // Connect to SignalR
-          await connect();
+          // Connect to SignalR (non-blocking)
+          connect().catch((error) => {
+            console.warn(
+              "[NotificationProvider] SignalR connection failed (will continue without real-time notifications):",
+              error
+            );
+          });
 
           if (!isMounted) return;
 
@@ -295,7 +274,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
               }
             } catch (error) {
               console.error(
-                "[NotificationProvider] Error loading notifications:",
+                "[NotificationProvider] Failed to load notifications:",
                 error
               );
             } finally {
@@ -310,12 +289,12 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
           console.error("[NotificationProvider] Initialization error:", error);
         }
       } else if (!isAuthenticated && hasInitializedRef.current) {
-        console.log("[NotificationProvider] User logged out, cleaning up...");
+        console.log("[NotificationProvider] Cleaning up...");
 
         try {
           await disconnect();
         } catch (error) {
-          console.error("[NotificationProvider] Disconnect error:", error);
+          // Silent fail
         }
 
         if (isMounted) {
@@ -326,7 +305,6 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
       }
     };
 
-    // Small delay to ensure auth is settled
     const timeoutId = setTimeout(initializeNotifications, 100);
 
     return () => {
@@ -335,38 +313,21 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     };
   }, [isAuthenticated, user, connect, disconnect, isLoadingNotifications]);
 
-  // Request browser notification permission
+  // Request browser notification permission on mount
   useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      "Notification" in window &&
-      Notification.permission === "default"
-    ) {
-      Notification.requestPermission()
-        .then((permission) => {
-          console.log(
-            "[NotificationProvider] Browser notification permission:",
-            permission
-          );
-        })
-        .catch((error) => {
-          console.error(
-            "[NotificationProvider] Permission request error:",
-            error
-          );
-        });
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {
+        // Silent fail
+      });
     }
   }, []);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && hasInitializedRef.current) {
-        disconnect().catch((error) => {
-          console.error(
-            "[NotificationProvider] Cleanup disconnect error:",
-            error
-          );
+      if (hasInitializedRef.current) {
+        disconnect().catch(() => {
+          // Silent fail
         });
       }
     };

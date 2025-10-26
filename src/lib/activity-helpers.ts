@@ -23,103 +23,122 @@ export const ActivityTypeEnum = {
 } as const;
 
 // Activity type display names
-export const getActivityTypeName = (type: number): string => {
-  const typeNames: Record<number, string> = {
-    [ActivityTypeEnum.WorkspaceCreated]: "Workspace Created",
-    [ActivityTypeEnum.WorkspaceUpdated]: "Workspace Updated",
-    [ActivityTypeEnum.WorkspaceDeleted]: "Workspace Deleted",
-    [ActivityTypeEnum.MemberInvited]: "Member Invited",
-    [ActivityTypeEnum.MemberJoined]: "Member Joined",
-    [ActivityTypeEnum.MemberRemoved]: "Member Removed",
-    [ActivityTypeEnum.MemberLeft]: "Member Left",
-    [ActivityTypeEnum.MemberRoleChanged]: "Member Role Changed",
-    [ActivityTypeEnum.BoardCreated]: "Board Created",
-    [ActivityTypeEnum.BoardUpdated]: "Board Updated",
-    [ActivityTypeEnum.BoardDeleted]: "Board Deleted",
-    [ActivityTypeEnum.ListCreated]: "List Created",
-    [ActivityTypeEnum.ListUpdated]: "List Updated",
-    [ActivityTypeEnum.ListDeleted]: "List Deleted",
-    [ActivityTypeEnum.ListMoved]: "List Moved",
-    [ActivityTypeEnum.CardCreated]: "Card Created",
-    [ActivityTypeEnum.CardUpdated]: "Card Updated",
-    [ActivityTypeEnum.CardDeleted]: "Card Deleted",
-    [ActivityTypeEnum.CardMoved]: "Card Moved",
+export const getActivityTypeName = (
+  type: string,
+  entityType?: string
+): string => {
+  const typeNames: Record<string, string> = {
+    WorkspaceCreated: "Workspace Created",
+    WorkspaceUpdated: "Workspace Updated",
+    WorkspaceDeleted: "Workspace Deleted",
+    MemberInvited: "Member Invited",
+    MemberJoined: "Member Joined",
+    MemberRemoved: "Member Removed",
+    MemberLeft: "Member Left",
+    MemberRoleChanged: "Member Role Changed",
+    BoardCreated: "Board Created",
+    BoardUpdated: "Board Updated",
+    BoardDeleted: "Board Deleted",
+    ListCreated: "List Created",
+    ListUpdated: "List Updated",
+    ListDeleted: "List Deleted",
+    ListMoved: "List Moved",
+    CardCreated: "Card Created",
+    CardUpdated: "Card Updated",
+    CardDeleted: "Card Deleted",
+    CardMoved: "Card Moved",
+    CardStatusChanged: "Card Status Changed",
+    BoardMemberAssigned: "Board Member Assigned",
+    BoardMemberUnassigned: "Board Member Unassigned",
   };
-
-  return typeNames[type] || "Unknown Activity";
+  if (typeNames[type]) return typeNames[type];
+  if (entityType === "Workspace") return "Unknown Workspace Activity";
+  if (entityType === "Board") return "Unknown Board Activity";
+  if (entityType === "List") return "Unknown List Activity";
+  if (entityType === "Card") return "Unknown Card Activity";
+  if (entityType === "CardStatus") return "Unknown Card Status Activity";
+  return "Unknown Activity";
 };
 
 // Activity type icons
-export const getActivityTypeIcon = (type: number): string => {
-  const typeIcons: Record<number, string> = {
-    [ActivityTypeEnum.WorkspaceCreated]: "🏢",
-    [ActivityTypeEnum.WorkspaceUpdated]: "✏️",
-    [ActivityTypeEnum.WorkspaceDeleted]: "🗑️",
-    [ActivityTypeEnum.MemberInvited]: "✉️",
-    [ActivityTypeEnum.MemberJoined]: "👋",
-    [ActivityTypeEnum.MemberRemoved]: "❌",
-    [ActivityTypeEnum.MemberLeft]: "👋",
-    [ActivityTypeEnum.MemberRoleChanged]: "🔄",
-    [ActivityTypeEnum.BoardCreated]: "📋",
-    [ActivityTypeEnum.BoardUpdated]: "✏️",
-    [ActivityTypeEnum.BoardDeleted]: "🗑️",
-    [ActivityTypeEnum.ListCreated]: "📝",
-    [ActivityTypeEnum.ListUpdated]: "✏️",
-    [ActivityTypeEnum.ListDeleted]: "🗑️",
-    [ActivityTypeEnum.ListMoved]: "↔️",
-    [ActivityTypeEnum.CardCreated]: "🎴",
-    [ActivityTypeEnum.CardUpdated]: "✏️",
-    [ActivityTypeEnum.CardDeleted]: "🗑️",
-    [ActivityTypeEnum.CardMoved]: "↔️",
+export const getActivityTypeIcon = (
+  type: string,
+  entityType?: string
+): string => {
+  const typeIcons: Record<string, string> = {
+    WorkspaceCreated: "🏢",
+    WorkspaceUpdated: "✏️",
+    WorkspaceDeleted: "🗑️",
+    MemberInvited: "✉️",
+    MemberJoined: "👋",
+    MemberRemoved: "❌",
+    MemberLeft: "👋",
+    MemberRoleChanged: "🔄",
+    BoardCreated: "📋",
+    BoardUpdated: "✏️",
+    BoardDeleted: "🗑️",
+    ListCreated: "📝",
+    ListUpdated: "✏️",
+    ListDeleted: "🗑️",
+    ListMoved: "↔️",
+    CardCreated: "🎴",
+    CardUpdated: "✏️",
+    CardDeleted: "🗑️",
+    CardMoved: "↔️",
+    CardStatusChanged: "🎨",
+    BoardMemberAssigned: "👤",
+    BoardMemberUnassigned: "🚫",
   };
-
-  return typeIcons[type] || "📌";
+  if (typeIcons[type]) return typeIcons[type];
+  if (entityType === "Workspace") return "🏢";
+  if (entityType === "Board") return "📋";
+  if (entityType === "List") return "📝";
+  if (entityType === "Card") return "🎴";
+  if (entityType === "CardStatus") return "🎨";
+  if (entityType === "BoardMember") return "👤";
+  return "❓";
 };
 
 // Activity type colors (for badges)
-export const getActivityTypeColor = (type: number): string => {
+export const getActivityTypeColor = (
+  type: string,
+  entityType?: string
+): string => {
   if (
-    type === ActivityTypeEnum.WorkspaceCreated ||
-    type === ActivityTypeEnum.BoardCreated ||
-    type === ActivityTypeEnum.ListCreated ||
-    type === ActivityTypeEnum.CardCreated
+    ["WorkspaceCreated", "BoardCreated", "ListCreated", "CardCreated"].includes(
+      type
+    )
   ) {
     return "bg-green-100 text-green-800";
   }
-
   if (
-    type === ActivityTypeEnum.WorkspaceUpdated ||
-    type === ActivityTypeEnum.BoardUpdated ||
-    type === ActivityTypeEnum.ListUpdated ||
-    type === ActivityTypeEnum.CardUpdated
+    ["WorkspaceUpdated", "BoardUpdated", "ListUpdated", "CardUpdated"].includes(
+      type
+    )
   ) {
     return "bg-blue-100 text-blue-800";
   }
-
   if (
-    type === ActivityTypeEnum.WorkspaceDeleted ||
-    type === ActivityTypeEnum.BoardDeleted ||
-    type === ActivityTypeEnum.ListDeleted ||
-    type === ActivityTypeEnum.CardDeleted ||
-    type === ActivityTypeEnum.MemberRemoved
+    [
+      "WorkspaceDeleted",
+      "BoardDeleted",
+      "ListDeleted",
+      "CardDeleted",
+      "MemberRemoved",
+    ].includes(type)
   ) {
     return "bg-red-100 text-red-800";
   }
-
-  if (
-    type === ActivityTypeEnum.MemberInvited ||
-    type === ActivityTypeEnum.MemberJoined
-  ) {
+  if (["MemberInvited", "MemberJoined"].includes(type)) {
     return "bg-purple-100 text-purple-800";
   }
-
-  if (
-    type === ActivityTypeEnum.ListMoved ||
-    type === ActivityTypeEnum.CardMoved
-  ) {
+  if (["ListMoved", "CardMoved"].includes(type)) {
     return "bg-yellow-100 text-yellow-800";
   }
-
+  if (entityType === "Workspace") return "bg-gray-200 text-gray-800";
+  if (entityType === "Board") return "bg-gray-200 text-gray-800";
+  if (entityType === "List") return "bg-gray-200 text-gray-800";
+  if (entityType === "Card") return "bg-gray-200 text-gray-800";
   return "bg-gray-100 text-gray-800";
 };
 

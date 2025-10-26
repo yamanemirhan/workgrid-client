@@ -358,7 +358,7 @@ export interface Activity {
   userId: string | null;
   userName: string | null;
   userAvatar: string | null;
-  type: number;
+  type: string;
   description: string | null;
   createdAt: string;
   entityId: string | null;

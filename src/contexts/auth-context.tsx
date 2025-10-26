@@ -27,21 +27,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const initializeAuth = async () => {
-      if (typeof window !== "undefined") {
-        try {
-          safeLocalStorage.validateAndClean();
-
-          const storedToken = authService.getStoredToken();
-          setHasToken(!!storedToken);
-        } catch (error) {
-          console.error("Error initializing auth:", error);
-          setHasToken(false);
-        } finally {
-          setIsInitialized(true);
-        }
-      } else {
+    const initializeAuth = () => {
+      try {
+        safeLocalStorage.validateAndClean();
+        const storedToken = authService.getStoredToken();
+        setHasToken(!!storedToken);
+      } catch (error) {
+        console.error("Error initializing auth:", error);
         setHasToken(false);
+      } finally {
         setIsInitialized(true);
       }
     };
@@ -59,6 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading =
     !isInitialized ||
     (hasToken === true && isUserDetailLoading && !userDetailError);
+
   const isAuthenticated = Boolean(hasToken && user);
 
   useEffect(() => {
@@ -80,11 +75,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       safeLocalStorage.removeItem("auth_token");
       setUser(null);
       setHasToken(false);
-    } else if (!tokenExists) {
+    } else if (!tokenExists && hasToken !== false) {
       setUser(null);
-      if (hasToken !== false) {
-        setHasToken(false);
-      }
+      setHasToken(false);
     }
   }, [
     userDetailResponse,

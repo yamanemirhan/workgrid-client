@@ -8,8 +8,10 @@ class SignalRService {
   private connection: signalR.HubConnection | null = null;
   private isConnecting = false;
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 5;
-  private reconnectDelay = 3000;
+  private maxReconnectAttempts = 3;
+  private reconnectDelay = 2000;
+  private connectionPromise: Promise<void> | null = null;
+  private isManuallyDisconnected = false;
 
   // Event handlers
   private onNotificationReceived:
@@ -21,7 +23,12 @@ class SignalRService {
   private onReconnected: (() => void) | null = null;
 
   constructor() {
-    // Don't initialize connection in constructor
+    if (typeof window !== "undefined") {
+      window.addEventListener("beforeunload", () => {
+        this.isManuallyDisconnected = true;
+        this.stop();
+      });
+    }
   }
 
   private cleanSignalRStorage() {
@@ -44,24 +51,33 @@ class SignalRService {
             }
           }
         } catch (e) {
-          console.warn(`[SignalR] Removing corrupted key: ${key}`);
           localStorage.removeItem(key);
         }
       });
     } catch (error) {
-      console.error("[SignalR] Error cleaning storage:", error);
+      // Silent fail
     }
   }
 
   private initializeConnection() {
     if (!SIGNALR_HUB_URL) {
-      console.error("SIGNALR_HUB_URL is not configured");
+      console.warn("[SignalR] Hub URL not configured - notifications disabled");
       return;
     }
 
     if (typeof window === "undefined") {
-      console.warn("[SignalR] Cannot initialize on server side");
       return;
+    }
+
+    if (this.connection) {
+      try {
+        if (this.connection.state !== signalR.HubConnectionState.Disconnected) {
+          this.connection.stop();
+        }
+      } catch (e) {
+        // Silent fail
+      }
+      this.connection = null;
     }
 
     try {
@@ -78,29 +94,27 @@ class SignalRService {
             signalR.HttpTransportType.WebSockets |
             signalR.HttpTransportType.ServerSentEvents |
             signalR.HttpTransportType.LongPolling,
+          timeout: 15000,
         })
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: (retryContext) => {
-            if (retryContext.previousRetryCount < 3) {
-              return 3000;
-            } else if (retryContext.previousRetryCount < 6) {
+            if (retryContext.previousRetryCount < 2) {
+              return 2000;
+            } else if (retryContext.previousRetryCount < 4) {
               return 5000;
             }
-            return 10000;
+            return null;
           },
         });
 
       if (process.env.NODE_ENV === "development") {
-        try {
-          builder.configureLogging(signalR.LogLevel.Warning);
-        } catch (e) {
-          console.warn("[SignalR] Could not configure logging:", e);
-        }
+        builder.configureLogging(signalR.LogLevel.Error);
       }
 
       this.connection = builder.build();
+      this.connection.serverTimeoutInMilliseconds = 30000;
 
-      // Setup event handlers
+      // Event handlers
       this.connection.on(
         "ReceiveNotification",
         (notification: Notification) => {
@@ -112,32 +126,44 @@ class SignalRService {
         }
       );
 
-      // Connection lifecycle events
       this.connection.onclose((error) => {
-        console.log("[SignalR] Connection closed", error);
+        if (!this.isManuallyDisconnected && error) {
+          console.warn("[SignalR] Connection closed:", error.message);
+        }
+        this.connectionPromise = null;
+        this.isConnecting = false;
         this.onDisconnected?.();
       });
 
       this.connection.onreconnecting((error) => {
-        console.log("[SignalR] Reconnecting...", error);
+        console.log("[SignalR] Reconnecting...");
         this.onReconnecting?.();
       });
 
       this.connection.onreconnected((connectionId) => {
-        console.log("[SignalR] Reconnected:", connectionId);
+        console.log("[SignalR] Reconnected successfully");
         this.reconnectAttempts = 0;
+        this.connectionPromise = null;
         this.onReconnected?.();
       });
     } catch (error) {
-      console.error("[SignalR] Error initializing connection:", error);
+      console.error("[SignalR] Initialization error:", error);
       this.connection = null;
+      this.connectionPromise = null;
     }
   }
 
   async start(): Promise<void> {
     if (typeof window === "undefined") {
-      console.warn("[SignalR] Cannot start on server side");
       return;
+    }
+
+    if (!SIGNALR_HUB_URL) {
+      return;
+    }
+
+    if (this.connectionPromise) {
+      return this.connectionPromise;
     }
 
     // Initialize connection if not exists
@@ -146,65 +172,69 @@ class SignalRService {
     }
 
     if (!this.connection) {
-      console.error("[SignalR] Connection not initialized");
       return;
     }
 
-    // Check if token exists
     const token = safeLocalStorage.getItem("auth_token");
     if (!token) {
-      console.warn("[SignalR] No auth token found, skipping connection");
       return;
     }
 
-    if (
-      this.connection.state === signalR.HubConnectionState.Connected ||
-      this.isConnecting
-    ) {
+    if (this.connection.state === signalR.HubConnectionState.Connected) {
       return;
     }
+
+    if (this.isConnecting) {
+      return;
+    }
+
+    this.isManuallyDisconnected = false;
 
     try {
       this.isConnecting = true;
-      await this.connection.start();
-      console.log("[SignalR] Connected successfully");
-      this.reconnectAttempts = 0;
-      this.onConnected?.();
+
+      this.connectionPromise = this.connection
+        .start()
+        .then(() => {
+          console.log("[SignalR] ✓ Connected successfully");
+          this.reconnectAttempts = 0;
+          this.isConnecting = false;
+          this.onConnected?.();
+        })
+        .catch((error) => {
+          console.warn(
+            "[SignalR] Connection failed (notifications disabled):",
+            error.message
+          );
+          this.isConnecting = false;
+          this.connectionPromise = null;
+
+          if (this.reconnectAttempts < this.maxReconnectAttempts) {
+            this.reconnectAttempts++;
+          }
+        });
+
+      await this.connectionPromise;
     } catch (error) {
-      console.error("[SignalR] Connection failed:", error);
-      this.handleConnectionError();
-    } finally {
-      this.isConnecting = false;
-    }
-  }
-
-  private async handleConnectionError() {
-    if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      this.reconnectAttempts++;
-      console.log(
-        `[SignalR] Retry attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}`
-      );
-
-      setTimeout(() => {
-        this.start();
-      }, this.reconnectDelay * this.reconnectAttempts);
-    } else {
-      console.error("[SignalR] Max reconnect attempts reached");
-      this.cleanSignalRStorage();
-      this.connection = null;
+      this.connectionPromise = null;
     }
   }
 
   async stop(): Promise<void> {
+    this.isManuallyDisconnected = true;
+    this.connectionPromise = null;
+    this.isConnecting = false;
+
     if (!this.connection) {
       return;
     }
 
     try {
-      await this.connection.stop();
-      console.log("[SignalR] Disconnected");
+      if (this.connection.state !== signalR.HubConnectionState.Disconnected) {
+        await this.connection.stop();
+      }
     } catch (error) {
-      console.error("[SignalR] Error disconnecting:", error);
+      // Silent fail
     }
   }
 
@@ -213,15 +243,14 @@ class SignalRService {
       !this.connection ||
       this.connection.state !== signalR.HubConnectionState.Connected
     ) {
-      console.warn("[SignalR] Cannot join workspace group - not connected");
       return;
     }
 
     try {
       await this.connection.invoke("JoinWorkspaceGroup", workspaceId);
-      console.log(`[SignalR] Joined workspace group: ${workspaceId}`);
+      console.log(`[SignalR] Joined workspace: ${workspaceId}`);
     } catch (error) {
-      console.error("[SignalR] Error joining workspace group:", error);
+      console.warn("[SignalR] Could not join workspace group");
     }
   }
 
@@ -230,15 +259,14 @@ class SignalRService {
       !this.connection ||
       this.connection.state !== signalR.HubConnectionState.Connected
     ) {
-      console.warn("[SignalR] Cannot leave workspace group - not connected");
       return;
     }
 
     try {
       await this.connection.invoke("LeaveWorkspaceGroup", workspaceId);
-      console.log(`[SignalR] Left workspace group: ${workspaceId}`);
+      console.log(`[SignalR] Left workspace: ${workspaceId}`);
     } catch (error) {
-      console.error("[SignalR] Error leaving workspace group:", error);
+      console.warn("[SignalR] Could not leave workspace group");
     }
   }
 
@@ -247,17 +275,13 @@ class SignalRService {
       !this.connection ||
       this.connection.state !== signalR.HubConnectionState.Connected
     ) {
-      console.warn(
-        "[SignalR] Cannot mark notification as read - not connected"
-      );
       return;
     }
 
     try {
       await this.connection.invoke("MarkNotificationAsRead", notificationId);
-      console.log(`[SignalR] Marked notification as read: ${notificationId}`);
     } catch (error) {
-      console.error("[SignalR] Error marking notification as read:", error);
+      console.warn("[SignalR] Could not mark notification as read");
     }
   }
 

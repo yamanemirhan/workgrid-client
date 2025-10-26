@@ -103,11 +103,24 @@ export const useUpdateBoard = () => {
       boardId: string;
       data: UpdateBoardRequest;
     }) => boardService.updateBoard(boardId, data),
-    onSuccess: (response, { boardId }) => {
-      toast.success(response.message || "Board updated successfully!");
+    onSuccess: (response, { boardId, data }) => {
+      queryClient.setQueryData(["board", boardId], (oldData: any) => {
+        if (!oldData?.data) return oldData;
+
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            ...data,
+            updatedAt: new Date().toISOString(),
+            lists: oldData.data.lists,
+          },
+        };
+      });
 
       queryClient.invalidateQueries({
         queryKey: ["board", boardId],
+        refetchType: "none",
       });
 
       if (response.data?.workspaceId) {
@@ -123,6 +136,8 @@ export const useUpdateBoard = () => {
       queryClient.invalidateQueries({
         queryKey: ["workspace"],
       });
+
+      toast.success(response.message || "Board updated successfully!");
     },
     onError: (error: any) => {
       const errorMessage =

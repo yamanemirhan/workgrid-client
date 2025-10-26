@@ -103,36 +103,27 @@ export default function BoardDetailPage() {
   const { user } = useAuth();
 
   const saveBoardToStorage = (boardData: any) => {
-    if (typeof window !== "undefined") {
-      const saved = safeLocalStorage.setJSON(`board-${boardId}`, boardData);
-      if (saved) {
-        setHasLocalChanges(true);
-      }
+    const saved = safeLocalStorage.setJSON(`board-${boardId}`, boardData);
+    if (saved) {
+      setHasLocalChanges(true);
     }
   };
 
   const loadBoardFromStorage = () => {
-    if (typeof window !== "undefined") {
-      return safeLocalStorage.getJSON(`board-${boardId}`);
-    }
-    return null;
+    return safeLocalStorage.getJSON(`board-${boardId}`);
   };
 
   const resetBoardToOriginal = () => {
-    if (typeof window !== "undefined") {
-      safeLocalStorage.removeItem(`board-${boardId}`);
-      if (boardResponse?.data) {
-        setLocalBoard(boardResponse.data);
-        setHasLocalChanges(false);
-      }
+    safeLocalStorage.removeItem(`board-${boardId}`);
+    if (boardResponse?.data) {
+      setLocalBoard(boardResponse.data);
+      setHasLocalChanges(false);
     }
   };
 
   const handleListCreated = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(`board-${boardId}`);
-      setHasLocalChanges(false);
-    }
+    localStorage.removeItem(`board-${boardId}`);
+    setHasLocalChanges(false);
   };
 
   const handleOpenUpdateListModal = (listId: string, currentTitle: string) => {
@@ -152,10 +143,8 @@ export default function BoardDetailPage() {
   };
 
   const handleListUpdated = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(`board-${boardId}`);
-      setHasLocalChanges(false);
-    }
+    localStorage.removeItem(`board-${boardId}`);
+    setHasLocalChanges(false);
   };
 
   const handleOpenDeleteListModal = (listId: string, listTitle: string) => {
@@ -175,10 +164,8 @@ export default function BoardDetailPage() {
   };
 
   const handleListDeleted = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(`board-${boardId}`);
-      setHasLocalChanges(false);
-    }
+    localStorage.removeItem(`board-${boardId}`);
+    setHasLocalChanges(false);
   };
 
   const handleEditBoard = (board: BoardSummary) => {
@@ -201,10 +188,8 @@ export default function BoardDetailPage() {
       board: null,
     });
 
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(`board-${boardId}`);
-      setHasLocalChanges(false);
-    }
+    // localStorage.removeItem(`board-${boardId}`);
+    // setHasLocalChanges(false);
   };
 
   const handleCloseBoardDeleteModal = () => {
@@ -236,10 +221,8 @@ export default function BoardDetailPage() {
   };
 
   const handleCardCreated = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(`board-${boardId}`);
-      setHasLocalChanges(false);
-    }
+    localStorage.removeItem(`board-${boardId}`);
+    setHasLocalChanges(false);
   };
 
   const handleOpenCardDetail = (card: Card) => {
@@ -259,9 +242,7 @@ export default function BoardDetailPage() {
       } else {
         setLocalBoard(boardResponse.data);
         setHasLocalChanges(false);
-        if (typeof window !== "undefined") {
-          safeLocalStorage.removeItem(`board-${boardId}`);
-        }
+        safeLocalStorage.removeItem(`board-${boardId}`);
       }
       setIsDataReady(true);
     }
@@ -1042,9 +1023,31 @@ function ListColumn({
               ref={provided.innerRef}
               {...provided.droppableProps}
               className={`p-3 min-h-[100px] max-h-[calc(100vh-300px)] overflow-y-auto transition-all ${
-                snapshot.isDraggingOver ? "bg-blue-50" : ""
+                snapshot.isDraggingOver ? "bg-blue-50 dark:bg-blue-900/20" : ""
               }`}
             >
+              {/* Add Card Button */}
+              <button
+                className="w-full p-3 mb-2 text-left text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                onClick={() => onAddCard?.(list.id, list.title)}
+              >
+                <div className="flex items-center">
+                  <svg
+                    className="w-4 h-4 mr-2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
+                  </svg>
+                  Add a card
+                </div>
+              </button>
               {/* Cards Container with Border */}
               <div
                 className={`min-h-[50px] rounded-md transition-all ${
@@ -1070,29 +1073,6 @@ function ListColumn({
                   ))}
                 {provided.placeholder}
               </div>
-
-              {/* Add Card Button */}
-              <button
-                className="w-full p-3 mt-2 text-left text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                onClick={() => onAddCard?.(list.id, list.title)}
-              >
-                <div className="flex items-center">
-                  <svg
-                    className="w-4 h-4 mr-2"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                  Add a card
-                </div>
-              </button>
             </div>
           )}
         </Droppable>

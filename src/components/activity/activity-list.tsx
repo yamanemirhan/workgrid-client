@@ -80,9 +80,6 @@ export function ActivityList({
                   <div className="flex-1">
                     {/* User Name and Action */}
                     <p className="text-sm text-gray-900 dark:text-gray-100">
-                      <span className="font-semibold">
-                        {activity.userName || "Unknown User"}
-                      </span>{" "}
                       <span className="text-gray-600 dark:text-gray-400">
                         {activity.description}
                       </span>
@@ -120,13 +117,20 @@ export function ActivityList({
                   {/* Activity Type Badge */}
                   <div
                     className={`flex-shrink-0 px-2 py-1 rounded-full text-xs font-medium ${getActivityTypeColor(
-                      activity.type
+                      activity.type,
+                      activity.entityType ?? undefined
                     )}`}
                   >
                     <span className="mr-1">
-                      {getActivityTypeIcon(activity.type)}
+                      {getActivityTypeIcon(
+                        activity.type,
+                        activity.entityType ?? undefined
+                      )}
                     </span>
-                    {getActivityTypeName(activity.type)}
+                    {getActivityTypeName(
+                      activity.type,
+                      activity.entityType ?? undefined
+                    )}
                   </div>
                 </div>
 

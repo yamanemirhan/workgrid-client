@@ -49,8 +49,26 @@ export const useUpdateCard = () => {
       cardId: string;
       data: UpdateCardRequest;
     }) => updateCard(cardId, data),
-    onSuccess: () => {
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["card", variables.cardId],
+      });
+
+      queryClient.setQueryData(["card", variables.cardId], (oldData: any) => {
+        if (!oldData?.data) return oldData;
+
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            ...variables.data,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+
       queryClient.invalidateQueries({ queryKey: ["board"] });
+
       toast.success("Card updated successfully!");
     },
     onError: (error: any) => {

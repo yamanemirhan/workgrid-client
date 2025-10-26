@@ -503,9 +503,6 @@ export default function WorkspaceDetailPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm text-gray-900 dark:text-white">
-                            <span className="font-semibold">
-                              {activity.userName || "Unknown User"}
-                            </span>{" "}
                             <span className="text-gray-600 dark:text-gray-400">
                               {activity.description}
                             </span>

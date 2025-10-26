@@ -6,6 +6,7 @@ import {
   UpdateCardStatusRequest,
 } from "../types/api";
 import { toast } from "react-hot-toast";
+import { updateCardStatus } from "@/services/card";
 
 export const cardStatusKeys = {
   all: ["cardStatuses"] as const,
@@ -55,30 +56,53 @@ export function useCreateCardStatus() {
   });
 }
 
-export function useUpdateCardStatus() {
+export const useUpdateCardStatus = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, ...data }: UpdateCardStatusRequest) =>
-      cardStatusService.updateCardStatus(id, data),
-    onSuccess: (updatedStatus) => {
-      queryClient.setQueriesData<CardStatusDto[]>(
-        { queryKey: cardStatusKeys.all },
-        (old) => {
-          if (!old) return old;
-          return old.map((status) =>
-            status.id === updatedStatus.id ? updatedStatus : status
-          );
-        }
-      );
+    mutationFn: ({ cardId, statusId }: { cardId: string; statusId: string }) =>
+      updateCardStatus(cardId, statusId),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["card", variables.cardId],
+      });
 
-      toast.success("Card status updated successfully");
+      queryClient.setQueryData(["card", variables.cardId], (oldData: any) => {
+        if (!oldData?.data) return oldData;
+
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            statusId: variables.statusId,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return key === "board" || key === "board-lists";
+        },
+      });
+
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          return query.queryKey.includes("boards");
+        },
+      });
+
+      const message = (response as { message?: string })?.message;
+      toast.success(message || "Card status updated successfully!");
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to update card status");
+      const errorMessage =
+        error?.response?.data?.message || "Failed to update card status";
+      toast.error(errorMessage);
     },
   });
-}
+};
 
 export function useDeleteCardStatus() {
   const queryClient = useQueryClient();

@@ -6,6 +6,7 @@ import type {
   CreateListRequest,
   UpdateListRequest,
   MoveListRequest,
+  UpdateListPositionRequest,
 } from "@/types/api";
 
 export const useList = () => {
@@ -86,6 +87,28 @@ export const useList = () => {
     },
   });
 
+  const updateListPositionMutation = useMutation({
+    mutationFn: ({
+      listId,
+      data,
+    }: {
+      listId: string;
+      data: UpdateListPositionRequest;
+    }) => listService.updateListPosition(listId, data),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({
+        queryKey: ["board", response.data?.boardId],
+      });
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to update list position";
+      toast.error(errorMessage);
+    },
+  });
+
   const createList = async (data: CreateListRequest) => {
     setIsLoading(true);
     try {
@@ -141,21 +164,40 @@ export const useList = () => {
     }
   };
 
+  const updateListPosition = async (listId: string, position: number) => {
+    setIsLoading(true);
+    try {
+      const result = await updateListPositionMutation.mutateAsync({
+        listId,
+        data: { id: listId, position },
+      });
+      return result;
+    } catch (error) {
+      console.error("Update list position error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     createList,
     updateList,
     deleteList,
     moveList,
+    updateListPosition,
     isLoading:
       isLoading ||
       createListMutation.isPending ||
       updateListMutation.isPending ||
       deleteListMutation.isPending ||
-      moveListMutation.isPending,
+      moveListMutation.isPending ||
+      updateListPositionMutation.isPending,
     error:
       createListMutation.error ||
       updateListMutation.error ||
       deleteListMutation.error ||
-      moveListMutation.error,
+      moveListMutation.error ||
+      updateListPositionMutation.error,
   };
 };

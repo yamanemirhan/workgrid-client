@@ -4,6 +4,7 @@ import type {
   CreateListResponse,
   UpdateListRequest,
   MoveListRequest,
+  UpdateListPositionRequest,
   DeleteListResponse,
 } from "@/types/api";
 
@@ -42,6 +43,21 @@ export const listService = {
     const response = await apiClient.put<CreateListResponse>(
       `/List/${listId}/move`,
       data
+    );
+    return response.data;
+  },
+
+  updateListPosition: async (
+    listId: string,
+    data: UpdateListPositionRequest
+  ): Promise<CreateListResponse> => {
+    const requestData = {
+      id: listId,
+      position: data.position,
+    };
+    const response = await apiClient.put<CreateListResponse>(
+      `/List/${listId}/position`,
+      requestData
     );
     return response.data;
   },

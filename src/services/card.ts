@@ -92,3 +92,14 @@ export const updateCardStatus = async (
   );
   return response.data;
 };
+
+export const moveCard = async (
+  cardId: string,
+  data: { targetListId: string; position?: number }
+): Promise<ApiResponse<any>> => {
+  const response = await apiClient.put<ApiResponse<any>>(
+    `/Card/${cardId}/move`,
+    data
+  );
+  return response.data;
+};

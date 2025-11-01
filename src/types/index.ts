@@ -79,6 +79,7 @@ export type ActivityType =
   | "card_updated"
   | "card_moved"
   | "card_deleted"
+  | "card_status_changed"
   | "board_created"
   | "board_updated"
   | "board_deleted"
@@ -137,6 +138,8 @@ export interface List {
   cards: Card[];
   createdAt: string;
   updatedAt: string;
+  statusId?: string;
+  isDefault?: boolean;
 }
 
 export interface Card {

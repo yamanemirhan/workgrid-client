@@ -309,7 +309,7 @@ export default function CardDetailModal({
                       </h3>
                       {canEdit ? (
                         <CardStatusDropdown
-                          workspaceId={workspaceId}
+                          boardId={boardId}
                           currentStatusId={(card as any).statusId}
                           cardId={card.id}
                           className="w-fit"

@@ -243,6 +243,8 @@ export interface List {
   createdAt: string;
   cardCount: number;
   cards: Card[];
+  statusId?: string | null;
+  isDefault?: boolean;
 }
 
 export interface BoardDetail {
@@ -312,6 +314,11 @@ export interface MoveListRequest {
   position: number;
 }
 
+export interface UpdateListPositionRequest {
+  id: string;
+  position: number;
+}
+
 export interface CreateListResponse extends ApiResponse<List> {}
 
 export interface DeleteListResponse extends ApiResponse<boolean> {}
@@ -338,8 +345,8 @@ export interface UpdateCardRequest {
 }
 
 export interface MoveCardRequest {
-  listId: string;
-  position: number;
+  targetListId: string;
+  position?: number;
 }
 
 export interface CreateCardResponse extends ApiResponse<Card> {}

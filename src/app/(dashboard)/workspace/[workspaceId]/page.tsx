@@ -10,7 +10,7 @@ import { CreateBoardModal } from "@/components/board/create-board-modal";
 import { BoardDropdownMenu } from "@/components/board/board-dropdown-menu";
 import { EditBoardModal } from "@/components/board/edit-board-modal";
 import { DeleteBoardModal } from "@/components/board/delete-board-modal";
-import { CardStatusManagementModal } from "@/components/workspace/manage-card-statuses-modal";
+// import { CardStatusManagementModal } from "@/components/workspace/manage-card-statuses-modal";
 import {
   useGetWorkspace,
   useGetWorkspaceBoards,
@@ -578,11 +578,11 @@ export default function WorkspaceDetailPage() {
       )}
 
       {/* Card Status Management Modal */}
-      <CardStatusManagementModal
+      {/* <CardStatusManagementModal
         isOpen={isCardStatusModalOpen}
         onClose={() => setIsCardStatusModalOpen(false)}
         workspaceId={workspaceId}
-      />
+      /> */}
     </ProtectedRoute>
   );
 }

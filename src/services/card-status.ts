@@ -9,7 +9,15 @@ import {
 } from "../types/api";
 
 export const cardStatusService = {
-  // Get all card statuses for a workspace (including defaults)
+  // Get all card statuses for a board (statuses come from lists in that board)
+  getBoardCardStatuses: async (boardId: string): Promise<CardStatusDto[]> => {
+    const response = await api.get<CardStatusListResponse>(
+      `/CardStatus/board/${boardId}`
+    );
+    return response.data.data || [];
+  },
+
+  // Get all card statuses for a workspace (including defaults) - LEGACY
   getWorkspaceCardStatuses: async (
     workspaceId: string
   ): Promise<CardStatusDto[]> => {
@@ -19,6 +27,7 @@ export const cardStatusService = {
     return response.data.data || [];
   },
 
+  /*
   // Create a new custom card status for workspace
   createCardStatus: async (
     data: CreateCardStatusRequest
@@ -52,6 +61,7 @@ export const cardStatusService = {
       throw new Error(response.data.message || "Failed to delete card status");
     }
   },
+  */
 
   // Get default card statuses
   getDefaultCardStatuses: async (): Promise<CardStatusDto[]> => {

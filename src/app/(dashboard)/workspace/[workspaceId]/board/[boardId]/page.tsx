@@ -311,7 +311,7 @@ export default function BoardDetailPage() {
       setLocalBoard(updatedBoard);
       saveBoardToStorage(updatedBoard);
 
-      updateListPosition((reorderedList as any).id, destination.index)
+      updateListPosition((reorderedList as any).id, destination.index + 1)
         .then(() => {
           localStorage.removeItem(`board-${boardId}`);
           setHasLocalChanges(false);
@@ -364,29 +364,27 @@ export default function BoardDetailPage() {
       setLocalBoard(updatedBoard);
       saveBoardToStorage(updatedBoard);
 
-      if (sourceListId !== destinationListId) {
-        moveCardMutation.mutate(
-          {
-            cardId: movedCard.id,
-            data: {
-              targetListId: destinationListId,
-              position: destination.index,
-            },
+      moveCardMutation.mutate(
+        {
+          cardId: movedCard.id,
+          data: {
+            targetListId: destinationListId,
+            position: destination.index + 1,
           },
-          {
-            onSuccess: () => {
-              localStorage.removeItem(`board-${boardId}`);
-              setHasLocalChanges(false);
-            },
-            onError: (error) => {
-              console.error("Failed to move card:", error);
-              setLocalBoard(boardResponse?.data);
-              localStorage.removeItem(`board-${boardId}`);
-              setHasLocalChanges(false);
-            },
-          }
-        );
-      }
+        },
+        {
+          onSuccess: () => {
+            localStorage.removeItem(`board-${boardId}`);
+            setHasLocalChanges(false);
+          },
+          onError: (error) => {
+            console.error("Failed to move card:", error);
+            setLocalBoard(boardResponse?.data);
+            localStorage.removeItem(`board-${boardId}`);
+            setHasLocalChanges(false);
+          },
+        }
+      );
 
       return;
     }

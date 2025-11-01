@@ -22,6 +22,8 @@ import { MemberAvatar } from "@/components/board/member-avatar";
 import { useGetBoard } from "@/hooks/use-board";
 import { useGetWorkspace, useGetWorkspaceMembers } from "@/hooks/use-workspace";
 import { useAvailableCardStatuses } from "@/hooks/use-card-status";
+import { useMoveCard } from "@/hooks/use-card";
+import { useList } from "@/hooks/use-list";
 import { useAuth } from "@/contexts/auth-context";
 import { safeLocalStorage } from "@/lib/storage";
 import { canEditList, canDeleteList } from "@/lib/utils";
@@ -95,12 +97,19 @@ export default function BoardDetailPage() {
     return count === 0 || count === 1 ? singular : plural;
   };
 
-  const { data: boardResponse, isLoading, error } = useGetBoard(boardId);
+  const {
+    data: boardResponse,
+    isLoading,
+    error,
+    refetch,
+  } = useGetBoard(boardId);
   const { data: workspaceMembersResponse } =
     useGetWorkspaceMembers(workspaceId);
   const { data: workspaceResponse } = useGetWorkspace(workspaceId);
-  const { statuses } = useAvailableCardStatuses(workspaceId);
+  const { statuses } = useAvailableCardStatuses(boardId);
   const { user } = useAuth();
+  const moveCardMutation = useMoveCard();
+  const { updateListPosition } = useList();
 
   const saveBoardToStorage = (boardData: any) => {
     const saved = safeLocalStorage.setJSON(`board-${boardId}`, boardData);
@@ -116,7 +125,13 @@ export default function BoardDetailPage() {
   const resetBoardToOriginal = () => {
     safeLocalStorage.removeItem(`board-${boardId}`);
     if (boardResponse?.data) {
-      setLocalBoard(boardResponse.data);
+      const sortedBoard = {
+        ...boardResponse.data,
+        lists: [...boardResponse.data.lists].sort(
+          (a, b) => a.position - b.position
+        ),
+      };
+      setLocalBoard(sortedBoard);
       setHasLocalChanges(false);
     }
   };
@@ -240,13 +255,43 @@ export default function BoardDetailPage() {
         setLocalBoard(storedBoard);
         setHasLocalChanges(true);
       } else {
-        setLocalBoard(boardResponse.data);
+        const sortedBoard = {
+          ...boardResponse.data,
+          lists: [...boardResponse.data.lists].sort(
+            (a, b) => a.position - b.position
+          ),
+        };
+        setLocalBoard(sortedBoard);
         setHasLocalChanges(false);
         safeLocalStorage.removeItem(`board-${boardId}`);
       }
       setIsDataReady(true);
     }
   }, [boardResponse]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        localStorage.removeItem(`board-${boardId}`);
+        setHasLocalChanges(false);
+        refetch();
+      }
+    };
+
+    const handleFocus = () => {
+      localStorage.removeItem(`board-${boardId}`);
+      setHasLocalChanges(false);
+      refetch();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [boardId, refetch]);
 
   const handleOnDragEnd = (result: any) => {
     if (!result.destination || !localBoard) return;
@@ -265,6 +310,18 @@ export default function BoardDetailPage() {
 
       setLocalBoard(updatedBoard);
       saveBoardToStorage(updatedBoard);
+
+      updateListPosition((reorderedList as any).id, destination.index)
+        .then(() => {
+          localStorage.removeItem(`board-${boardId}`);
+          setHasLocalChanges(false);
+        })
+        .catch((error) => {
+          console.error("Failed to update list position:", error);
+          setLocalBoard(boardResponse?.data);
+          localStorage.removeItem(`board-${boardId}`);
+          setHasLocalChanges(false);
+        });
 
       return;
     }
@@ -306,6 +363,30 @@ export default function BoardDetailPage() {
 
       setLocalBoard(updatedBoard);
       saveBoardToStorage(updatedBoard);
+
+      if (sourceListId !== destinationListId) {
+        moveCardMutation.mutate(
+          {
+            cardId: movedCard.id,
+            data: {
+              targetListId: destinationListId,
+              position: destination.index,
+            },
+          },
+          {
+            onSuccess: () => {
+              localStorage.removeItem(`board-${boardId}`);
+              setHasLocalChanges(false);
+            },
+            onError: (error) => {
+              console.error("Failed to move card:", error);
+              setLocalBoard(boardResponse?.data);
+              localStorage.removeItem(`board-${boardId}`);
+              setHasLocalChanges(false);
+            },
+          }
+        );
+      }
 
       return;
     }

@@ -9,8 +9,13 @@ import {
   followCard,
   unfollowCard,
   updateCardStatus,
+  moveCard,
 } from "@/services/card";
-import { CreateCardRequest, UpdateCardRequest } from "@/types/api";
+import {
+  CreateCardRequest,
+  UpdateCardRequest,
+  MoveCardRequest,
+} from "@/types/api";
 import { toast } from "react-hot-toast";
 
 export const useGetCard = (cardId: string) => {
@@ -27,7 +32,14 @@ export const useCreateCard = () => {
   return useMutation({
     mutationFn: (data: CreateCardRequest) => createCard(data),
     onSuccess: (response) => {
+      // Invalidate board data
       queryClient.invalidateQueries({ queryKey: ["board"] });
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return key === "cardStatuses";
+        },
+      });
       toast.success("Card created successfully!");
     },
     onError: (error: any) => {
@@ -175,11 +187,43 @@ export const useUpdateCardStatus = () => {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["card"] });
       queryClient.invalidateQueries({ queryKey: ["board"] });
+      // Invalidate card statuses (they come from lists now)
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return key === "cardStatuses";
+        },
+      });
       toast.success(response.message || "Card status updated successfully!");
     },
     onError: (error: any) => {
       const errorMessage =
         error?.response?.data?.message || "Failed to update card status";
+      toast.error(errorMessage);
+    },
+  });
+};
+
+export const useMoveCard = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ cardId, data }: { cardId: string; data: MoveCardRequest }) =>
+      moveCard(cardId, data),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ["card"] });
+      queryClient.invalidateQueries({ queryKey: ["board"] });
+      // Invalidate card statuses (they come from lists now)
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return key === "cardStatuses";
+        },
+      });
+      toast.success(response.message || "Card moved successfully!");
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.message || "Failed to move card";
       toast.error(errorMessage);
     },
   });

@@ -10,10 +10,19 @@ import { updateCardStatus } from "@/services/card";
 
 export const cardStatusKeys = {
   all: ["cardStatuses"] as const,
+  board: (boardId: string) => ["cardStatuses", "board", boardId] as const,
   workspace: (workspaceId: string) =>
     ["cardStatuses", "workspace", workspaceId] as const,
   defaults: () => ["cardStatuses", "defaults"] as const,
 };
+
+export function useBoardCardStatuses(boardId: string) {
+  return useQuery({
+    queryKey: cardStatusKeys.board(boardId),
+    queryFn: () => cardStatusService.getBoardCardStatuses(boardId),
+    enabled: !!boardId,
+  });
+}
 
 export function useWorkspaceCardStatuses(workspaceId: string) {
   return useQuery({
@@ -31,6 +40,7 @@ export function useDefaultCardStatuses() {
   });
 }
 
+/*
 export function useCreateCardStatus() {
   const queryClient = useQueryClient();
 
@@ -55,6 +65,7 @@ export function useCreateCardStatus() {
     },
   });
 }
+*/
 
 export const useUpdateCardStatus = () => {
   const queryClient = useQueryClient();
@@ -104,6 +115,7 @@ export const useUpdateCardStatus = () => {
   });
 };
 
+/*
 export function useDeleteCardStatus() {
   const queryClient = useQueryClient();
 
@@ -125,13 +137,13 @@ export function useDeleteCardStatus() {
     },
   });
 }
+*/
 
-export function useAvailableCardStatuses(workspaceId: string) {
-  const { data: workspaceStatuses, isLoading } =
-    useWorkspaceCardStatuses(workspaceId);
+export function useAvailableCardStatuses(boardId: string) {
+  const { data: boardStatuses, isLoading } = useBoardCardStatuses(boardId);
 
   const sortedStatuses =
-    workspaceStatuses?.sort((a, b) => a.position - b.position) || [];
+    boardStatuses?.sort((a, b) => a.position - b.position) || [];
 
   return {
     statuses: sortedStatuses,

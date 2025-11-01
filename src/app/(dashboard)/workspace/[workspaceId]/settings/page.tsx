@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EditWorkspaceModal } from "@/components/workspace/edit-workspace-modal";
 import { DeleteWorkspaceModal } from "@/components/workspace/delete-workspace-modal";
 import { LeaveWorkspaceModal } from "@/components/workspace/leave-workspace-modal";
-import { CardStatusManagementModal } from "@/components/workspace/manage-card-statuses-modal";
+// import { CardStatusManagementModal } from "@/components/workspace/manage-card-statuses-modal";
 import {
   useGetWorkspace,
   useGetWorkspaceMembers,
@@ -248,9 +248,9 @@ export default function WorkspaceSettingsPage() {
               <InvitationsSettings workspaceId={workspaceId} />
             )}
 
-            {activeTab === "card-statuses" && isOwnerOrAdmin && (
+            {/* {activeTab === "card-statuses" && isOwnerOrAdmin && (
               <CardStatusSettings workspaceId={workspaceId} />
-            )}
+            )} */}
           </div>
         </div>
 
@@ -869,6 +869,7 @@ function InvitationsSettings({ workspaceId }: { workspaceId: string }) {
   );
 }
 
+/*
 function CardStatusSettings({ workspaceId }: { workspaceId: string }) {
   const [showManageModal, setShowManageModal] = useState(false);
   const { statuses, defaultStatuses, customStatuses, isLoading } =
@@ -898,133 +899,138 @@ function CardStatusSettings({ workspaceId }: { workspaceId: string }) {
             Manage card statuses for this workspace. Default statuses are
             available across all workspaces.
           </p>
-        </div>
-        <Button
-          onClick={() => setShowManageModal(true)}
-          className="bg-blue-600 hover:bg-blue-700"
-        >
-          <span className="mr-2">🎨</span>
-          Manage Statuses
-        </Button>
-      </div>
+*/
+//   </div>
+//   <Button
+//     onClick={() => setShowManageModal(true)}
+//     className="bg-blue-600 hover:bg-blue-700"
+//   >
+//     <span className="mr-2">🎨</span>
+//     Manage Statuses
+//   </Button>
+// </div>
 
-      {/* Status Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Default Statuses */}
-        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-          <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-            <span className="mr-2">⚡</span>
-            Default Statuses
-          </h3>
-          <div className="space-y-2">
-            {defaultStatuses.map((status) => (
-              <div
-                key={status.id}
-                className="flex items-center justify-between p-2 bg-white dark:bg-gray-700 rounded"
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: status.color }}
-                  />
-                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {status.name}
-                  </span>
-                </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-600 px-2 py-1 rounded">
-                  {status.cardCount} cards
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+// {/* Status Overview */}
+// <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+//   {/* Default Statuses */}
+//   <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+//     <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+//       <span className="mr-2">⚡</span>
+//       Default Statuses
+//     </h3>
+//     <div className="space-y-2">
+//       {defaultStatuses.map((status) => (
+//         <div
+//           key={status.id}
+//           className="flex items-center justify-between p-2 bg-white dark:bg-gray-700 rounded"
+//         >
+//           <div className="flex items-center gap-2">
+//             <div
+//               className="w-3 h-3 rounded-full"
+//               style={{ backgroundColor: status.color }}
+//             />
+//             <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+//               {status.name}
+//             </span>
+//           </div>
+//           <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-600 px-2 py-1 rounded">
+//             {status.cardCount} cards
+//           </span>
+//         </div>
+//       ))}
+//     </div>
+//   </div>
 
-        {/* Custom Statuses */}
-        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-          <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-            <span className="mr-2">🎨</span>
-            Custom Statuses
-          </h3>
-          {customStatuses.length > 0 ? (
-            <div className="space-y-2">
-              {customStatuses.map((status) => (
-                <div
-                  key={status.id}
-                  className="flex items-center justify-between p-2 bg-white dark:bg-gray-700 rounded"
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: status.color }}
-                    />
-                    <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {status.name}
-                    </span>
-                  </div>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-600 px-2 py-1 rounded">
-                    {status.cardCount} cards
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-              <p className="text-sm">No custom statuses yet.</p>
-              <p className="text-xs">
-                Click "Manage Statuses" to create your first one.
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+//   {/* Custom Statuses */}
+//   <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+//     <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+//       <span className="mr-2">🎨</span>
+//       Custom Statuses
+//     </h3>
+//     {customStatuses.length > 0 ? (
+//       <div className="space-y-2">
+//         {customStatuses.map((status) => (
+//           <div
+//             key={status.id}
+//             className="flex items-center justify-between p-2 bg-white dark:bg-gray-700 rounded"
+//           >
+//             <div className="flex items-center gap-2">
+//               <div
+//                 className="w-3 h-3 rounded-full"
+//                 style={{ backgroundColor: status.color }}
+//               />
+//               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+//                 {status.name}
+//               </span>
+//             </div>
+//             <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-600 px-2 py-1 rounded">
+//               {status.cardCount} cards
+//             </span>
+//           </div>
+//         ))}
+//       </div>
+//     ) : (
+//       <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+//         <p className="text-sm">No custom statuses yet.</p>
+//         <p className="text-xs">
+//           Click "Manage Statuses" to create your first one.
+//         </p>
+//       </div>
+//     )}
+//   </div>
+// </div>
 
-      {/* Statistics */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-        <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3">
-          Status Usage
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="text-center">
-            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-              {statuses.length}
-            </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Total Statuses
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-              {defaultStatuses.length}
-            </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Default
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-              {customStatuses.length}
-            </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Custom
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
-              {statuses.reduce((sum, s) => sum + s.cardCount, 0)}
-            </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Cards Using
-            </div>
-          </div>
-        </div>
-      </div>
+// {/* Statistics */}
+// <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+//   <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3">
+//     Status Usage
+//   </h3>
+//   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+//     <div className="text-center">
+//       <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+//         {statuses.length}
+//       </div>
+//       <div className="text-sm text-gray-600 dark:text-gray-400">
+//         Total Statuses
+//       </div>
+//     </div>
+//     <div className="text-center">
+//       <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+//         {defaultStatuses.length}
+//       </div>
+//       <div className="text-sm text-gray-600 dark:text-gray-400">
+//         Default
+//       </div>
+//     </div>
+//     <div className="text-center">
+//       <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+//         {customStatuses.length}
+//       </div>
+//       <div className="text-sm text-gray-600 dark:text-gray-400">
+//         Custom
+//       </div>
+//     </div>
+//     <div className="text-center">
+//       <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+//         {statuses.reduce((sum, s) => sum + s.cardCount, 0)}
+//       </div>
+//       <div className="text-sm text-gray-600 dark:text-gray-400">
+//         Cards Using
+//       </div>
+//     </div>
+//   </div>
+// </div>
 
-      {/* Management Modal */}
-      <CardStatusManagementModal
+{
+  /* Management Modal */
+}
+{
+  /* <CardStatusManagementModal
         isOpen={showManageModal}
         onClose={() => setShowManageModal(false)}
         workspaceId={workspaceId}
-      />
-    </div>
-  );
+      /> */
 }
+// </div>
+// );
+// }

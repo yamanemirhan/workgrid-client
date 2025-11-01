@@ -62,7 +62,7 @@ export default function CardDetailPage() {
   const { data: board } = useGetBoard(boardId);
   const { data: workspace } = useGetWorkspace(workspaceId);
   const { statuses: availableStatuses, isLoading: statusesLoading } =
-    useAvailableCardStatuses(workspaceId);
+    useAvailableCardStatuses(boardId);
 
   const card = cardResponse?.data;
   const [isEditing, setIsEditing] = useState(false);
